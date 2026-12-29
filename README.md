@@ -6,17 +6,21 @@
 
 Two laser scanners track the front and rear of a vehicle as it moves through a wash bay. On cold days, the programmable logic controller (PLC) could mistake a reflection in the mist for the front of the car. A tighter filter sometimes lost the car altogether.
 
-The benchmark compares the PLC with a decision tree and a model that corrects selected PLC readings. The correction placed **85 of 106 vehicle edges** within tolerance of the operator’s marks, against 83 for the PLC. One wash accounted for the two-pass net gain. The two methods missed the same edge in confirmed mist.
+The trial used the recorded PLC positions as a baseline. A decision tree ranked groups of laser returns to locate each end of the car. A second model corrected selected PLC readings and placed **85 of 106 vehicle edges** within tolerance of the operator’s marks, compared with 83 for the PLC.
 
-**The recommendation was to keep the existing PLC in service.**
+**The correction stayed offline.** Clear scans from one wash accounted for the net gain. In confirmed mist, the correction and the PLC missed the same edge.
 
 [Engineering case study](docs/case-study.md) · [Replay results](#replay-results) · [Databricks pilot](#databricks-pilot) · [Run the demo](#run-the-synthetic-demo)
 
 ## Scanner recordings and evaluation
 
-The engineering work covered the recording decoder, browser review tool, Databricks pilot and offline model comparison. The operator supplied the reference marks. The client completed the wider machine implementation separately.
+| Role | Contribution |
+| :--- | :--- |
+| **Project author** | Built the Python decoder and browser review tool, trained the first tree on Azure Databricks and tested the selective correction locally. |
+| **Operator** | Marked both ends of the car on replay and checked for mist at all seven positions the correction changed. |
+| **Client** | Later developed and refined a separate [CODESYS model](docs/case-study.md#client-model-in-codesys) using his own scanner readings. The benchmark covers the earlier trial only. |
 
-![Eight washes supplied 332 development marks. On 106 marks from four other washes the Azure Databricks tree passed 53, the local correction 85 and the PLC 83.](evidence/replay-workflow.svg)
+![Eight washes supplied 332 development marks. On 106 marks from four other washes the Azure Databricks tree passed 53, the local correction 85 and the PLC baseline 83. The correction stayed offline.](evidence/replay-workflow.svg)
 
 Each scanner records **401 beams per frame**. A Python decoder reconstructed a sample of 2,666 frames and checked every byte against a second implementation of the CODESYS reader’s decoding loop. The front and rear positions also matched the copies stored in every operator display snapshot.
 
@@ -28,7 +32,7 @@ A pass means the estimate fell within **100 nominal mm** of the operator’s mar
 
 | Method | Overall | In mist |
 | :--- | ---: | ---: |
-| **Existing PLC** | 83/106 (78.3%) | 5/6 |
+| **PLC baseline** | 83/106 (78.3%) | 5/6 |
 | Rule baseline | 66/106 (62.3%) | 3/6 |
 | Decision tree | 53/106 (50.0%) | 6/6 |
 | **Selective correction** | 85/106 (80.2%) | 5/6 |

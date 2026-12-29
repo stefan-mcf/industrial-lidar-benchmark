@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 728 550" width="728" height="550" role="img" aria-labelledby="title desc">
   <title id="title">LiDAR replay and model comparison</title>
-  <desc id="desc">Each frame from 12 recorded washes contained 401 beams per scanner. The operator marked vehicle edges with the PLC estimate hidden during the initial review. Eight whole washes supplied 332 development marks. Both models and the existing PLC were scored on the same 106 marks from four other washes. The first tree ran on Azure Databricks with Delta tables at version 0 and passed on 53 marks. The selective correction ran locally, logged results to Azure-hosted MLflow and passed on 85. The PLC passed on 83. The recommendation was to keep the existing PLC.</desc>
+  <desc id="desc">Each frame from 12 recorded washes contained 401 beams per scanner. The operator marked vehicle edges with the PLC estimate hidden during the initial review. Eight whole washes supplied 332 development marks. Both models and the recorded PLC estimates were scored on the same 106 marks from four other washes. The first tree ran on Azure Databricks with Delta tables at version 0 and passed on 53 marks. The selective correction ran locally, logged results to Azure-hosted MLflow and passed on 85. The PLC baseline passed on 83. The correction stayed offline.</desc>
   <rect x=".5" y=".5" width="727" height="549" fill="#f1f3f3" stroke="#b3babb"/>
   <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" fill="#121617" font-size="24">
     <text x="36" y="36" font-weight="650" letter-spacing="-.5"><tspan id="recordings_reviewed">12</tspan> wash recordings</text>
@@ -46,7 +46,7 @@
       <text x="550" y="422"><tspan id="local_correction_within" font-weight="650">85</tspan> passes</text>
       <text x="550" y="483"><tspan id="plc_within" font-weight="650">83</tspan> passes</text>
     </g>
-    <text x="36" y="530" fill="#384345" font-size="22">Recommendation</text>
-    <text x="692" y="530" text-anchor="end" font-weight="650">Keep the existing PLC</text>
+    <text x="36" y="530" fill="#384345" font-size="22">Trial outcome</text>
+    <text x="692" y="530" text-anchor="end" font-weight="650">Correction stayed offline</text>
   </g>
 </svg>

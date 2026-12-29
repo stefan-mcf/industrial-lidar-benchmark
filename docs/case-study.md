@@ -135,10 +135,20 @@ The first job had already logged scores when the MLflow version lookup raised `P
 
 The later correction ran locally with Azure-hosted MLflow tracking. The [synthetic notebook](../databricks/replay.py) exercises Delta input checks and MLflow logging without the training data. Its [local verification](../example/README.md#local-spark-check) deliberately changes the latest table contents to check that a retry still scores the pinned version.
 
-## Measurements needed before a live trial
+## Why the correction stayed offline
+
+All seven adjustments fell on clear scans. At the unseen site, both methods passed on 55 of 68 edges, but the correction increased the number of errors over 500 nominal mm from eight to nine.
 
 **Position jumps.** The evaluation set contained no consecutive marked frames for the same end and phase within 350 ms. Collect fresh mist-affected washes and mark the same edge immediately before, during and after each apparent jump. Retain surrounding clear sequences to check whether the correction creates new jumps.
 
 **Physical error.** Compare the replay scale with an independent position measurement in the bay. The 100 mm window currently measures agreement with the operator’s display mark.
 
 **Controller timing.** Measure the time available for a decision on the target PLC and the time the correction takes under load. The replay measured position error only.
+
+## Client model in CODESYS
+
+The client later developed a separate positioning model using his own scanner readings. The CODESYS Structured Text implementation he shared operated in **shadow mode**. It estimated vehicle position without controlling the wash.
+
+Separate instances of a CODESYS function block tracked the front and rear of the car. Each kept its own scan history between updates. Both used the same learned weights, so a single trained model served both scanners.
+
+The client’s Python replay and CODESYS simulation checked whether the model reproduced saved predictions. A prediction can repeat exactly and still put the edge in the wrong place. The 106-mark trial predates this model. To compare it with the PLC baseline, both methods would need to run on the same fresh recordings and be scored against independent operator marks.
