@@ -8,7 +8,7 @@ Two laser scanners track the front and rear of a vehicle as it moves through a w
 
 The trial used the recorded PLC positions as a baseline. A decision tree ranked groups of laser returns to locate each end of the car. A second model corrected selected PLC readings and placed **85 of 106 vehicle edges** within tolerance of the operator’s marks, compared with 83 for the PLC.
 
-**The correction stayed offline.** Clear scans from one wash accounted for the net gain. In confirmed mist, the correction and the PLC missed the same edge.
+**The correction stayed offline.** Clear scans from one wash accounted for the net gain. At the [unseen site](#performance-at-the-unseen-site), the correction and the PLC each passed on 55 of 68 edges. In confirmed mist, both missed the same edge.
 
 [Engineering case study](docs/case-study.md) · [Replay results](#replay-results) · [Databricks pilot](#databricks-pilot) · [Run the demo](#run-the-synthetic-demo)
 
@@ -111,15 +111,9 @@ python3 -m unittest discover -s evidence
 
 The [12 example observations](example/replay.csv) include nine visible edges, two absent edges and one uncertain edge. Expect **four PLC passes and five model passes**. The [worked example](example/README.md) traces individual rows through the scorer.
 
+The [boundary tests](example/test_score.py#L38-L54) check two cutoffs. An error of exactly 100 nominal mm counts as a pass. An error of exactly 500 nominal mm is a miss, but only errors above 500 enter the large-error count.
+
 [GitHub Actions](.github/workflows/check.yml) also runs a [two-pass Spark check](example/README.md#local-spark-check). After the first run, the test updates the Delta table so the PLC would pass all nine visible edges. The second run must still report four passes because the notebook reads version 0. The test compares both MLflow reports and all 15 logged metrics.
-
-## Review in 2, 5 or 15 minutes
-
-| Time | Review path |
-| :--- | :--- |
-| **2 minutes** | Compare the [overall score](#replay-results) with the [unseen site](#performance-at-the-unseen-site). |
-| **5 minutes** | Follow a [recorded scan](docs/case-study.md#recording-decoder) through operator review and inspect the [model comparison](docs/case-study.md#model-selection). |
-| **15 minutes** | [Run the demo](#run-the-synthetic-demo), inspect the [boundary tests](example/test_score.py) and trace the [Delta version check](databricks/replay.py). |
 
 ## Evidence and reuse
 
