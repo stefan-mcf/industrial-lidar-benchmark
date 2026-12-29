@@ -16,9 +16,11 @@ python3 -m unittest discover -s evidence
 
 The scorer writes JSON to standard output. The `all` section reports totals. The `by_recording` and `by_mist` sections report the same 15 counts for each group. Unknown mist status and uncertain edge visibility are independent.
 
-| Visible edges | Both pass | PLC only | Model only | Both miss |
-| ---: | ---: | ---: | ---: | ---: |
-| 9 | 2 | 2 | 3 | 2 |
+Both methods pass on two of the nine visible edges. Five edges pass with only one method.
+
+| Both pass | PLC only | Model only | Both miss |
+| ---: | ---: | ---: | ---: |
+| 2 | 2 | 3 | 2 |
 
 The PLC passes on four visible edges and the model on five. Each method returns no position for two visible edges and makes two errors over 500 nominal mm. Each reports a position on one of the two absent edges. The single uncertain edge contributes only to the `unknown` count.
 
@@ -55,12 +57,12 @@ python3.11 -m venv .venv
 .venv/bin/python databricks/check_local.py
 ```
 
-| Run | Latest table | Version read | PLC | Model |
-| :--- | :--- | ---: | ---: | ---: |
-| Initial | 0, original fixture | 0 | 4 / 9 | 5 / 9 |
-| Retry | 1, PLC matches every visible mark | 0 | 4 / 9 | 5 / 9 |
+| Latest | Pinned | PLC | Model |
+| ---: | ---: | ---: | ---: |
+| 0 | 0 | 4/9 | 5/9 |
+| 1 | 0 | 4/9 | 5/9 |
 
-The check updates a disposable copy of the table between runs. A reader using the latest version would report nine PLC passes. The test checks the version, both logged hashes, all 15 MLflow metrics and the full `paired_counts.json` report on each run. The temporary directory is removed on exit. [Recorded local result](../evidence/synthetic-delta-check.json)
+The first run reads the original fixture at Delta version 0. Before the retry, the check sets each visible PLC estimate to its reference position in a disposable copy of the table. A reader using the latest version would report nine PLC passes. The test checks the version, both logged hashes, all 15 MLflow metrics and the full `paired_counts.json` report on each run. The temporary directory is removed on exit. [Recorded local result](../evidence/synthetic-delta-check.json)
 
 ## Databricks notebook
 

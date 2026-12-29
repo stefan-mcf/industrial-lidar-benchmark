@@ -23,7 +23,7 @@ The [decoder checks](../evidence/replay-audit.json) support the interpretation o
 
 The browser tool queued one moment in each of three phases for two washes at each of four sites. The review times at the unseen site were fixed before the scans were inspected. The operator could play the surrounding frames, return to the queued instant and answer with the controller position hidden.
 
-| Input | Operator action | Scoring consequence |
+| Input | Operator action | Scoring rule |
 | :--- | :--- | :--- |
 | **Front** | Mark the furthest solid vehicle return towards the exit. | Compare both front estimates with this position. |
 | **Rear** | Mark the furthest solid return towards the entrance. | Score the rear separately, even at the same instant. |
@@ -39,11 +39,11 @@ For the recorded trial, the operator completed all 24 prompts. The import checke
 
 Adjacent scans can show nearly identical beam patterns. Splitting individual frames at random could put the same vehicle movement on both sides of the comparison. The split kept every wash intact.
 
-| Group | Washes | Marks | Use |
-| :--- | ---: | ---: | :--- |
-| Development | 8 | 332 | Compare candidate methods while holding back a wash or a site at a time. |
-| Held-out washes | 2 | 38 | Check performance on further cycles. |
-| Held-out site | 2 | 68 | Check a location absent from development. |
+| Group | Washes | Marks |
+| :--- | ---: | ---: |
+| Development | 8 | 332 |
+| New washes at familiar sites | 2 | 38 |
+| Site excluded from development | 2 | 68 |
 
 A mark is one visible edge at one instant. Several marks can come from the same vehicle and wash. The 106 evaluation marks come from just four washes, so they cannot be treated as 106 independent trials.
 
@@ -65,7 +65,7 @@ The rule baseline required support from nearby returns and consistency with the 
 
 Even a perfect choice among the retained candidates would have missed nine marks. On the other 97, the tree chose a group within tolerance 53 times. The [MLflow extract](../evidence/databricks-pilot.json) records the comparison with the PLC and the rule baseline.
 
-| Method | Held-out washes | Held-out site | Total |
+| Method | Known sites | New site | Total |
 | :--- | ---: | ---: | ---: |
 | **PLC** | 28 / 38 | 55 / 68 | **83 / 106** |
 | Rule | 22 / 38 | 44 / 68 | 66 / 106 |
@@ -79,7 +79,7 @@ The held-out site accounted for **26 of the 30 extra misses** the tree recorded 
 | :--- | :--- | :--- |
 | Underbody wash | Rear | A small tree could select another group of returns. |
 | Unloading | Front | A movement rule could adjust the estimated position. |
-| Other phase and edge combinations | Either | Keep the PLC estimate. |
+| All other cases | Either | Keep the PLC estimate. |
 
 Across the 332 development marks, leaving one wash out at a time gave the correction 285 passes against 262 for the PLC. Leaving one site out reduced that advantage to 275 against 262. The gain nearly halved when the model had to handle a site it had never seen.
 
@@ -87,28 +87,28 @@ The correction was fixed before scoring it on the four evaluation washes. By the
 
 ## Results by wash
 
-The [four anonymised wash results](../evidence/replay-audit.json) separate two kinds of change. A recovered miss moved inside the 100 mm window. A lost pass moved outside it.
+The [wash results](../evidence/replay-audit.json) count the same marked edges for both methods. A recovered miss moved inside the 100 mm window. A lost pass moved outside it.
 
-| Wash | Marks | PLC passes | Correction passes | Recovered | Lost |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| Familiar site A | 17 | 13 | 15 | 2 | 0 |
-| Familiar site B | 21 | 15 | 15 | 0 | 0 |
-| Unseen site, wash 1 | 31 | 23 | 24 | 2 | 1 |
-| Unseen site, wash 2 | 37 | 32 | 31 | 0 | 1 |
-| **Total** | **106** | **83** | **85** | **4** | **2** |
+| Wash | PLC passes | Correction passes |
+| :--- | ---: | ---: |
+| Familiar site A | 13/17 | 15/17 |
+| Familiar site B | 15/21 | 15/21 |
+| Unseen site, wash 1 | 23/31 | 24/31 |
+| Unseen site, wash 2 | 32/37 | 31/37 |
+| **Total** | **83/106** | **85/106** |
 
-One wash at a familiar site accounts for the entire net gain. At the unseen site, the two losses offset the two recoveries. This left both methods at **55 of 68**, even though they missed different readings.
+The correction recovered two misses at familiar site A. No outcomes changed at familiar site B. In the first wash at the unseen site, the correction recovered two misses and lost one pass. It lost another pass in the second wash. This left both methods at **55 of 68**, even though they missed different readings.
 
 The count of errors above 500 nominal mm also shifted between sites. It fell by one at the familiar sites and rose by one at the unseen site. Looking only at the total of 13 for each method would hide that change.
 
 ## Errors by condition
 
-| Operator assessment | Marks | PLC passes | Correction passes |
-| :--- | ---: | ---: | ---: |
-| Confirmed clear | 19 | 8 | 10 |
-| Confirmed mist | 6 | 5 | 5 |
-| Mist status unknown | 81 | 70 | 70 |
-| **Total** | **106** | **83** | **85** |
+| Mist review | PLC | Correction |
+| :--- | ---: | ---: |
+| Clear | 8/19 | 10/19 |
+| Mist | 5/6 | 5/6 |
+| Unknown | 70/81 | 70/81 |
+| **Total** | **83/106** | **85/106** |
 
 The operator revisited the seven changed estimates with both predictions hidden. All seven were on clear scans. The [paired results](../evidence/paired-outcomes.svg) show six changes in outcome because one estimate moved but stayed outside tolerance.
 
@@ -126,12 +126,12 @@ The first two rows describe misses within the visible set. The last uses a separ
 
 The first trial used a single-node Azure Databricks job with Runtime ML 16.4 and one task, `train_and_compare`. The job read both managed Delta inputs at version 0 and checked the rows against the staged inputs. The observations table holds one row per recorded end and instant. The 1,232 rows comprise 438 visible marks, 11 absent edges, four uncertain edges and 779 unreviewed observations from the surrounding replay windows. Only visible marks contributed to the position score. The second table holds 21,457 candidate groups linked to their observations.
 
-| Attempt | Databricks job | MLflow run | Cluster |
-| :--- | :--- | :--- | :--- |
-| First | Failed | Failed | Terminated |
-| Retry | Succeeded | Finished | Terminated |
+| Run | Databricks job | MLflow status |
+| :--- | :--- | :--- |
+| First | Failed | Failed |
+| Retry | Succeeded | Finished |
 
-The first job had already logged scores when the MLflow version lookup raised `PackageNotFoundError`. The retry corrected the lookup and reproduced all 99 logged metric values. The [job extract](../evidence/databricks-pilot.json) includes both terminal states and the 12 metrics needed to recalculate the first trial’s scores.
+The first job had already logged scores when the MLflow version lookup raised `PackageNotFoundError`. The retry corrected the lookup and reproduced all 99 logged metric values. Both clusters terminated. The [job extract](../evidence/databricks-pilot.json) includes both terminal states and the 12 metrics needed to recalculate the first trial’s scores.
 
 The later correction ran locally with Azure-hosted MLflow tracking. The [synthetic notebook](../databricks/replay.py) exercises Delta input checks and MLflow logging without the training data. Its [local verification](../example/README.md#local-spark-check) deliberately changes the latest table contents to check that a retry still scores the pinned version.
 

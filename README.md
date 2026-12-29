@@ -6,7 +6,7 @@
 
 Two laser scanners track the front and rear of a vehicle as it moves through a wash bay. On cold days, the programmable logic controller (PLC) could mistake a reflection in the mist for the front of the car. A tighter filter sometimes lost the car altogether.
 
-The benchmark compares the PLC with a decision tree and a model that corrects selected PLC readings. The correction placed **85 of 106 vehicle edges** within tolerance of the operator’s marks, against 83 for the PLC. Both extra passes came from one wash. The two methods missed the same edge in confirmed mist.
+The benchmark compares the PLC with a decision tree and a model that corrects selected PLC readings. The correction placed **85 of 106 vehicle edges** within tolerance of the operator’s marks, against 83 for the PLC. One wash accounted for the two-pass net gain. The two methods missed the same edge in confirmed mist.
 
 **The recommendation was to keep the existing PLC in service.**
 
@@ -26,12 +26,12 @@ Each scanner records **401 beams per frame**. A Python decoder reconstructed a s
 
 A pass means the estimate fell within **100 nominal mm** of the operator’s mark on the replay display. Missing estimates counted as misses. The trial had no independent measurement of the vehicle’s physical position in the bay.
 
-| Method | Passes | Pass rate | Confirmed mist |
-| :--- | ---: | ---: | ---: |
-| **Existing PLC** | 83 / 106 | 78.3% | 5 / 6 |
-| Rule baseline | 66 / 106 | 62.3% | 3 / 6 |
-| Decision tree | 53 / 106 | 50.0% | 6 / 6 |
-| **Selective correction** | 85 / 106 | 80.2% | 5 / 6 |
+| Method | Overall | In mist |
+| :--- | ---: | ---: |
+| **Existing PLC** | 83/106 (78.3%) | 5/6 |
+| Rule baseline | 66/106 (62.3%) | 3/6 |
+| Decision tree | 53/106 (50.0%) | 6/6 |
+| **Selective correction** | 85/106 (80.2%) | 5/6 |
 
 The tree picked up the sixth mist reading but missed half the evaluation marks overall. All six mist readings came from just two washes. A further 81 marks had no confirmed mist assessment.
 
@@ -41,9 +41,9 @@ The correction changed seven estimates. **Four misses became passes and two pass
 
 ### Performance at the unseen site
 
-| Evaluation group | PLC passes | Correction passes |
+| Evaluation group | PLC | Correction |
 | :--- | ---: | ---: |
-| Two more washes at familiar sites | 28 / 38 | 30 / 38 |
+| Two washes at familiar sites | 28 / 38 | 30 / 38 |
 | Two washes at an unseen site | 55 / 68 | 55 / 68 |
 
 At the unseen site, the correction recovered two misses and lost two passes. Nine estimates missed by more than 500 nominal mm with the correction, compared with eight for the PLC. Across all four washes, both methods made 13 such errors. The overall gain of **1.9 percentage points** came entirely on clear scans.
@@ -75,7 +75,7 @@ The **decision tree** estimated the position error for each group of neighbourin
 
 The **selective correction** kept the PLC reading by default. During the underbody wash, a small tree could switch the rear estimate to another group of returns. During unloading, a movement rule could adjust the front estimate.
 
-| Development check | PLC passes | Correction passes |
+| Development check | PLC | Correction |
 | :--- | ---: | ---: |
 | Leave one wash out at a time | 262 / 332 | 285 / 332 |
 | Leave one site out at a time | 262 / 332 | 275 / 332 |
@@ -86,10 +86,10 @@ These comparisons informed the choice of correction. The [engineering case study
 
 **Azure Databricks** trained the first tree on a single CPU node. The job read version 0 of two Unity Catalog managed Delta tables, checked their contents against the staged inputs and logged the model, input hashes and scores in MLflow.
 
-| Input | Rows | Purpose |
-| :--- | ---: | :--- |
-| **Observations** | 1,232 | One vehicle end at a recorded instant, including unmarked scans around the reviewed frames |
-| **Candidates** | 21,457 | Groups of neighbouring laser returns available for selection |
+| Delta table | Contents |
+| :--- | :--- |
+| **Observations** | 1,232 rows, each describing one end of a vehicle at a recorded instant. The table includes unmarked scans around the reviewed frames. |
+| **Candidates** | 21,457 groups of neighbouring laser returns available for selection. |
 
 The first job failed while reading package metadata after scoring. A retry with the lookup fixed reproduced all 99 recorded metric values. The [run extract](evidence/databricks-pilot.json) includes 12 of those metrics and the final status of both attempts.
 
