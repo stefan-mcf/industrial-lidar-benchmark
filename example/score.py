@@ -4,7 +4,7 @@ import argparse
 import csv
 import json
 from collections import defaultdict
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, localcontext
 from pathlib import Path
 
 
@@ -31,7 +31,16 @@ def distance(value, field):
         raise ValueError(f"{field} must be a number or empty") from None
     if not result.is_finite() or result < 0:
         raise ValueError(f"{field} must be finite and nonnegative")
-    return result
+    # Delta stores DECIMAL(30,12). Rounding here could change a pass into a miss.
+    with localcontext() as context:
+        context.prec = 30
+        try:
+            exact = result.quantize(Decimal("1e-12"))
+        except InvalidOperation:
+            raise ValueError(f"{field} exceeds DECIMAL(30,12)") from None
+    if result != exact:
+        raise ValueError(f"{field} would round in DECIMAL(30,12)")
+    return exact
 
 
 def read_rows(path):
@@ -50,6 +59,8 @@ def read_rows(path):
                 if not row["time_ms"].isascii() or not row["time_ms"].isdecimal():
                     raise ValueError("time_ms must be a nonnegative integer")
                 row["time_ms"] = int(row["time_ms"])
+                if row["time_ms"] > 2**63 - 1:
+                    raise ValueError("time_ms exceeds BIGINT")
                 for field, options in CHOICES.items():
                     if row[field] not in options:
                         raise ValueError(f"{field} must be one of {', '.join(options)}")
@@ -86,7 +97,9 @@ def counts(rows):
         passed = []
         for method in ("plc", "model"):
             value = row[f"{method}_mm"]
-            error = abs(value - row["target_mm"]) if value is not None else None
+            with localcontext() as context:
+                context.prec = 30
+                error = abs(value - row["target_mm"]) if value is not None else None
             within = error is not None and error <= 100
             passed.append(within)
             result[f"{method}_within"] += int(within)
@@ -107,6 +120,27 @@ def score(rows):
         "by_mist": {key: counts(by_mist[key]) for key in CHOICES["mist"]},
         "by_recording": {key: counts(by_wash[key]) for key in sorted(by_wash)},
     }
+
+
+def check_paired_groups(reference, groups):
+    """Require exactly one SQL result per observed group, plus the overall total."""
+    expected = {(None, None): reference["all"]}
+    for recording, counts in reference["by_recording"].items():
+        expected[recording, None] = counts
+    for mist, counts in reference["by_mist"].items():
+        if counts["visible"] + counts["absent"] + counts["unknown"]:
+            expected[None, mist] = counts
+
+    for group in groups:
+        key = (group["recording_id"], group["mist"])
+        if key not in expected:
+            raise ValueError(f"Unexpected or duplicate Spark group {key}")
+        counters = expected.pop(key)
+        for field in ("visible", *PAIRED_OUTCOME.values()):
+            if group.get(field) != counters[field]:
+                raise ValueError(f"Spark disagrees with Python on {field} for {key}")
+    if expected:
+        raise ValueError(f"Missing Spark groups: {list(expected)}")
 
 
 if __name__ == "__main__":

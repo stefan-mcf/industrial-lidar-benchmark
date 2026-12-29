@@ -22,7 +22,7 @@ import mlflow
 
 repo = Path.cwd().parent
 sys.path.insert(0, str(repo))
-from example.score import read_rows, score
+from example.score import check_paired_groups, read_rows, score
 
 fixture_path = repo / "example" / "replay.csv"
 reviews = read_rows(fixture_path)
@@ -63,33 +63,22 @@ pinned.createOrReplaceTempView("lidar_replay_pinned")
 
 paired = spark.sql("""
     WITH decisions AS (
-        SELECT recording_id, mist,
+        SELECT recording_id, mist, visibility = 'visible' AS is_visible,
                coalesce(abs(plc_mm - target_mm) <= 100, false) AS plc_pass,
                coalesce(abs(model_mm - target_mm) <= 100, false) AS model_pass
         FROM lidar_replay_pinned
-        WHERE visibility = 'visible'
     )
-    SELECT recording_id, mist, count(*) AS visible,
-           count_if(plc_pass AND model_pass) AS both_within,
-           count_if(plc_pass AND NOT model_pass) AS plc_only,
-           count_if(model_pass AND NOT plc_pass) AS model_only,
-           count_if(NOT plc_pass AND NOT model_pass) AS neither_within
+    SELECT recording_id, mist, count_if(is_visible) AS visible,
+           count_if(is_visible AND plc_pass AND model_pass) AS both_within,
+           count_if(is_visible AND plc_pass AND NOT model_pass) AS plc_only,
+           count_if(is_visible AND model_pass AND NOT plc_pass) AS model_only,
+           count_if(is_visible AND NOT plc_pass AND NOT model_pass) AS neither_within
     FROM decisions
     GROUP BY GROUPING SETS ((), (recording_id), (mist))
 """)
 
 reference = score(reviews)
-for record in paired.collect():
-    counters = record.asDict()
-    recording, mist = counters.pop("recording_id"), counters.pop("mist")
-    if recording is not None:
-        expected = reference["by_recording"][recording]
-    elif mist is not None:
-        expected = reference["by_mist"][mist]
-    else:
-        expected = reference["all"]
-    if any(value != expected[key] for key, value in counters.items()):
-        raise ValueError(f"Spark and the reference scorer disagree for {recording=}, {mist=}.")
+check_paired_groups(reference, (row.asDict() for row in paired.collect()))
 
 # COMMAND ----------
 
