@@ -2,13 +2,26 @@
 
 [Benchmark overview](../README.md) · [Recorded counts](../evidence/historical-benchmark.json) · [Databricks run](../evidence/databricks-pilot.json) · [Scoring example](../example/README.md)
 
-A reflection in front of a vehicle could move the reported front edge even when the car had barely moved. A person watching the replay could often follow the solid outline through several scans. That gave the trial a reference independent of the controller’s estimate for a particular frame.
+The operator could follow the outline of a car through a succession of misty scans even when the controller reported a sudden change in position. Marking the outline on a replay gave each model a common reference. The test measured agreement with those marks. Measuring a jump would also require marks immediately before and after it.
 
-Two questions mattered for the wash bay. Could a model locate the vehicle more reliably than the PLC on a marked frame? Could it suppress a sudden jump across successive frames? The available marks supported the first comparison. The second needs a sequence of closely spaced marks around each incident.
+## Recording decoder
+
+Each NCR recording stores changes between frames. The Python decoder expands the run-length encoded data and applies a bytewise XOR with the previous frame to recover the next one. A decoding error can carry forward into later frames, so the check covers the entire sequence.
+
+A second Python implementation followed the byte loop in the CODESYS Structured Text reader. The audit compared the two outputs byte for byte on one complete recording. It then checked each position field against the copy stored in the operator display snapshot.
+
+| Check on one recording | Result |
+| :--- | :--- |
+| **Frame reconstruction** | All 2,666 frames matched across the two implementations. |
+| **Record size** | 21,448 bytes per decoded frame, 57,180,368 bytes in total. |
+| **Scanner inputs** | 401 beams per frame on each of two scanners, giving 1,069,066 beam observations per scanner. |
+| **Position fields** | The front and rear positions matched their display copies in every frame. |
+
+The [decoder checks](../evidence/replay-audit.json) support the interpretation of this recording’s layout. Matching the display copy confirms that the decoder recovered the controller’s value. The operator still had to judge where the vehicle actually appeared in the scan. Both implementations ran offline in Python. The test did not execute the CODESYS reader on a PLC.
 
 ## Operator marks
 
-The browser tool queued one moment in each of three phases for two washes at each of four sites. For the evaluation site, the choice of review times preceded inspection of the scans. The operator could play the surrounding frames, return to the queued instant and answer with the controller position hidden.
+The browser tool queued one moment in each of three phases for two washes at each of four sites. The review times at the unseen site were fixed before the scans were inspected. The operator could play the surrounding frames, return to the queued instant and answer with the controller position hidden.
 
 | Input | Operator action | Scoring consequence |
 | :--- | :--- | :--- |
@@ -18,7 +31,7 @@ The browser tool queued one moment in each of three phases for two washes at eac
 | **Can’t tell** | Leave an ambiguous edge unresolved. | Exclude it from position and false detection counts. |
 | **Mist** | Record the condition separately. | An edge can have a valid position even when mist status is unknown. |
 
-The [review screen](../evidence/annotation-review.png) shows both marks on a single scan. After the guided prompts the operator could browse the recordings and mark more frames. The [export screen](../evidence/annotation-export.png) shows the JSON download for an illustrative three-prompt batch.
+The [review screen](../evidence/annotation-review.png) shows both marks on a single scan. After the guided prompts the operator could browse the recordings and mark more frames. The tool exported the guided answers and extra marks together in one JSON file.
 
 For the recorded trial, the operator completed all 24 prompts. The import checked each recording and frame identifier, timestamp and frame hash against the source. The 409 reviewed frames yielded **438 visible edges** because a frame could contribute both ends of the car.
 
@@ -38,7 +51,19 @@ A mark is one visible edge at one instant. Several marks can come from the same 
 
 ### Selecting a group of laser returns
 
-The first tree scored groups of neighbouring returns using range, return strength, nearby beams and the previous scan. The [MLflow extract](../evidence/databricks-pilot.json) records the number of marked edges and the number within tolerance for each method in each evaluation group.
+The rule baseline required support from nearby returns and consistency with the previous scan. The first model used a regression tree to estimate each group’s distance from the operator’s mark. Features included range, return strength, neighbouring beams and movement since the previous scan.
+
+**Training weights.** Of the 332 development marks, 320 had at least one candidate group. Each of those marks carried the same total weight during training. A mark with five candidates contributed one fifth of a unit per candidate. A mark with one candidate contributed a full unit. This kept dense scans from dominating the fit.
+
+**Candidate coverage.** After training, a separate check compared every retained group with the reference. It used the operator’s mark to identify whether any available choice could have passed.
+
+| Evaluation outcome | Marks |
+| :--- | ---: |
+| At least one candidate within tolerance | 97 |
+| Candidates available, all outside tolerance | 2 |
+| No candidate available | 7 |
+
+Even a perfect choice among the retained candidates would have missed nine marks. On the other 97, the tree chose a group within tolerance 53 times. The [MLflow extract](../evidence/databricks-pilot.json) records the comparison with the PLC and the rule baseline.
 
 | Method | Held-out washes | Held-out site | Total |
 | :--- | ---: | ---: | ---: |
@@ -46,11 +71,9 @@ The first tree scored groups of neighbouring returns using range, return strengt
 | Rule | 22 / 38 | 44 / 68 | 66 / 106 |
 | Decision tree | 24 / 38 | 29 / 68 | 53 / 106 |
 
-The held-out site accounted for **26 of the 30 extra misses** the tree recorded against the PLC. The run extract includes the rule’s scores but omits its implementation, so it supports a numerical comparison only.
+The held-out site accounted for **26 of the 30 extra misses** the tree recorded against the PLC. In the next trial the PLC supplied the starting position for both edges.
 
 ### Correcting a PLC reading
-
-The second trial narrowed the cases in which a model could change a reading.
 
 | Phase | Edge | Decision |
 | :--- | :--- | :--- |
@@ -60,7 +83,23 @@ The second trial narrowed the cases in which a model could change a reading.
 
 Across the 332 development marks, leaving one wash out at a time gave the correction 285 passes against 262 for the PLC. Leaving one site out reduced that advantage to 275 against 262. The gain nearly halved when the model had to handle a site it had never seen.
 
-The correction was fixed before scoring it on the four evaluation washes. By then the first tree’s performance on those washes was already known. **The second result is an exploratory comparison.** The saved summary gives no wash-by-wash score for the correction, so it cannot establish whether the gap at the held-out site closed.
+The correction was fixed before scoring it on the four evaluation washes. By then the first tree’s performance on those washes was already known. **The second result is exploratory.** A fresh set of recordings would be needed to estimate performance independently.
+
+## Results by wash
+
+The [four anonymised wash results](../evidence/replay-audit.json) separate two kinds of change. A recovered miss moved inside the 100 mm window. A lost pass moved outside it.
+
+| Wash | Marks | PLC passes | Correction passes | Recovered | Lost |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Familiar site A | 17 | 13 | 15 | 2 | 0 |
+| Familiar site B | 21 | 15 | 15 | 0 | 0 |
+| Unseen site, wash 1 | 31 | 23 | 24 | 2 | 1 |
+| Unseen site, wash 2 | 37 | 32 | 31 | 0 | 1 |
+| **Total** | **106** | **83** | **85** | **4** | **2** |
+
+One wash at a familiar site accounts for the entire net gain. At the unseen site, the two losses offset the two recoveries. This left both methods at **55 of 68**, even though they missed different readings.
+
+The count of errors above 500 nominal mm also shifted between sites. It fell by one at the familiar sites and rose by one at the unseen site. Looking only at the total of 13 for each method would hide that change.
 
 ## Errors by condition
 
@@ -71,9 +110,9 @@ The correction was fixed before scoring it on the four evaluation washes. By the
 | Mist status unknown | 81 | 70 | 70 |
 | **Total** | **106** | **83** | **85** |
 
-The [paired results](../evidence/paired-outcomes.svg) show six changes in outcome. Four misses became passes and two passes became misses. A position can move without crossing the tolerance limit, so the paired counts alone cannot tell us how many positions changed.
+The operator revisited the seven changed estimates with both predictions hidden. All seven were on clear scans. The [paired results](../evidence/paired-outcomes.svg) show six changes in outcome because one estimate moved but stayed outside tolerance.
 
-The original project account describes a second review with both predictions hidden. The operator judged conditions clear at all seven positions that changed. That account also records that both methods missed the same mist reading and that the six mist readings came from only two washes. The [published counts](../evidence/historical-benchmark.json) omit individual predictions and wash identifiers, so those details cannot be checked independently.
+The [mist review](../evidence/replay-audit.json) covered six marked edges in five frames across two washes. The rule passed on three edges and the first tree on all six. The PLC and correction passed on the same five edges and missed the same sixth edge. All five frames came from familiar sites, so the trial gives no measure of performance in mist at the unseen site.
 
 | Failure measure | PLC | Correction |
 | :--- | ---: | ---: |
@@ -85,20 +124,20 @@ The first two rows describe misses within the visible set. The last uses a separ
 
 ## Databricks job and recovery
 
-The first trial used a single-node Azure Databricks job with Runtime ML 16.4 and one task, `train_and_compare`. The job read both managed Delta inputs at version 0 and checked the rows against the staged inputs. The 1,232 observations and 21,457 candidate groups describe the training pipeline. The evaluation denominator comes from the operator’s visible marks.
+The first trial used a single-node Azure Databricks job with Runtime ML 16.4 and one task, `train_and_compare`. The job read both managed Delta inputs at version 0 and checked the rows against the staged inputs. The observations table holds one row per recorded end and instant. The 1,232 rows comprise 438 visible marks, 11 absent edges, four uncertain edges and 779 unreviewed observations from the surrounding replay windows. Only visible marks contributed to the position score. The second table holds 21,457 candidate groups linked to their observations.
 
 | Attempt | Databricks job | MLflow run | Cluster |
 | :--- | :--- | :--- | :--- |
 | First | Failed | Failed | Terminated |
 | Retry | Succeeded | Finished | Terminated |
 
-The original project account attributes the first failure to a package metadata lookup after scoring. The [saved job extract](../evidence/databricks-pilot.json) contains the status of each attempt but omits the error log. It records 99 matching metric values across attempts and publishes the 12 values needed to recalculate the first trial’s scores.
+The first job had already logged scores when the MLflow version lookup raised `PackageNotFoundError`. The retry corrected the lookup and reproduced all 99 logged metric values. The [job extract](../evidence/databricks-pilot.json) includes both terminal states and the 12 metrics needed to recalculate the first trial’s scores.
 
 The later correction ran locally with Azure-hosted MLflow tracking. The [synthetic notebook](../databricks/replay.py) exercises Delta input checks and MLflow logging without the training data. Its [local verification](../example/README.md#local-spark-check) deliberately changes the latest table contents to check that a retry still scores the pinned version.
 
 ## Measurements needed before a live trial
 
-**Position jumps.** Collect fresh mist-affected washes and mark the same edge immediately before, during and after each apparent jump. Retain surrounding clear sequences to check whether the correction creates new jumps.
+**Position jumps.** The evaluation set contained no consecutive marked frames for the same end and phase within 350 ms. Collect fresh mist-affected washes and mark the same edge immediately before, during and after each apparent jump. Retain surrounding clear sequences to check whether the correction creates new jumps.
 
 **Physical error.** Compare the replay scale with an independent position measurement in the bay. The 100 mm window currently measures agreement with the operator’s display mark.
 

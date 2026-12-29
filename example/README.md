@@ -47,11 +47,11 @@ The [tests](test_score.py) cover duplicate rows, numerical limits, missing detec
 
 ## Local Spark check
 
-The [local check](../databricks/check_local.py) runs the notebook twice with emulated widget inputs, a temporary Delta warehouse and SQLite-backed MLflow. The following setup uses Python 3.11 and Java 21. Set `JAVA_HOME` to the JDK and run in a clean shell. The first run downloads Python packages and Spark dependencies.
+The [local check](../databricks/check_local.py) runs the notebook twice with emulated widget inputs, a temporary Delta warehouse and SQLite-backed MLflow. The [GitHub Actions workflow](../.github/workflows/check.yml) runs the same check with Python 3.11, Java 21 and the [pinned Python dependencies](../databricks/requirements.txt). Set `JAVA_HOME` to the JDK and run in a clean shell. The first run downloads Python packages and Spark dependencies.
 
 ```bash
 python3.11 -m venv .venv
-.venv/bin/python -m pip install pyspark==4.0.1 delta-spark==4.0.0 mlflow==3.17.2
+.venv/bin/python -m pip install -r databricks/requirements.txt
 .venv/bin/python databricks/check_local.py
 ```
 

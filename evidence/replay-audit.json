@@ -1,0 +1,87 @@
+{
+  "source": "Offline decoder checks, saved pilot inputs and results, frozen correction predictions and operator follow-up. Each evaluation row describes one wash.",
+  "decoder_sample": {
+    "recordings": 1,
+    "frames": 2666,
+    "bytes_per_frame": 21448,
+    "decoded_bytes": 57180368,
+    "scanners": 2,
+    "beams_per_scanner_per_frame": 401,
+    "observations_per_scanner": 1069066,
+    "frames_matching_source_loop_port": 2666,
+    "snapshot_position_mismatches": 0,
+    "original_codesys_reader_executed": false
+  },
+  "first_trial": {
+    "observation_rows": {
+      "marked": 438,
+      "absent": 11,
+      "uncertain": 4,
+      "unreviewed": 779
+    },
+    "development_marks_with_candidates": 320,
+    "confirmed_mist_rule_within": 3,
+    "evaluation_marks": {
+      "candidate_within_100": 97,
+      "no_candidates": 7,
+      "all_candidates_outside_100": 2
+    },
+    "adjacent_marked_pairs_same_edge_and_phase_within_350_ms": 0,
+    "first_attempt_error": "PackageNotFoundError during MLflow package metadata lookup after scoring"
+  },
+  "evaluation_by_wash": {
+    "held_out_wash": [
+      {
+        "marks": 17,
+        "plc_within": 13,
+        "correction_within": 15,
+        "recovered": 2,
+        "lost": 0,
+        "plc_over_500": 2,
+        "correction_over_500": 1
+      },
+      {
+        "marks": 21,
+        "plc_within": 15,
+        "correction_within": 15,
+        "recovered": 0,
+        "lost": 0,
+        "plc_over_500": 3,
+        "correction_over_500": 3
+      }
+    ],
+    "held_out_site": [
+      {
+        "marks": 31,
+        "plc_within": 23,
+        "correction_within": 24,
+        "recovered": 2,
+        "lost": 1,
+        "plc_over_500": 4,
+        "correction_over_500": 4
+      },
+      {
+        "marks": 37,
+        "plc_within": 32,
+        "correction_within": 31,
+        "recovered": 0,
+        "lost": 1,
+        "plc_over_500": 4,
+        "correction_over_500": 5
+      }
+    ]
+  },
+  "operator_follow_up": {
+    "changed_estimates": 7,
+    "changed_estimates_confirmed_clear": 7,
+    "changed_but_still_outside": 1,
+    "confirmed_mist": {
+      "washes": 2,
+      "frames": 5,
+      "held_out_site_marks": 0,
+      "marks": 6,
+      "both_within": 5,
+      "both_missed": 1
+    }
+  }
+}

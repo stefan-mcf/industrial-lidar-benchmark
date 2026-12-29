@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 728 550" width="728" height="550" role="img" aria-labelledby="title desc">
+  <title id="title">LiDAR replay and model comparison</title>
+  <desc id="desc">Each frame from 12 recorded washes contained 401 beams per scanner. The operator marked vehicle edges with the PLC estimate hidden during the initial review. Eight whole washes supplied 332 development marks. Both models and the existing PLC were scored on the same 106 marks from four other washes. The first tree ran on Azure Databricks with Delta tables at version 0 and passed on 53 marks. The selective correction ran locally, logged results to Azure-hosted MLflow and passed on 85. The PLC passed on 83. The recommendation was to keep the existing PLC.</desc>
+  <rect x=".5" y=".5" width="727" height="549" fill="#f1f3f3" stroke="#b3babb"/>
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" fill="#121617" font-size="24">
+    <text x="36" y="36" font-weight="650" letter-spacing="-.5"><tspan id="recordings_reviewed">12</tspan> wash recordings</text>
+    <text x="692" y="35" text-anchor="end" font-family="SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" letter-spacing="1.3" fill="#354d59">SM SYSTEMS</text>
+    <path d="M36 53H692" stroke="#a2abad"/>
+    <g text-anchor="middle">
+      <g font-weight="650">
+        <text x="190" y="88">Frame decoding</text>
+        <text x="534" y="88">Initial operator review</text>
+      </g>
+      <g font-size="22" fill="#384345">
+        <text x="190" y="116"><tspan id="beams_per_scanner">401</tspan> beams per scanner</text>
+        <text x="534" y="116">PLC estimate hidden</text>
+      </g>
+      <path d="M320 91H385M376 82L385 91L376 100" stroke="#354d59" stroke-width="2.5" fill="none"/>
+      <rect x="36" y="138" width="656" height="48" fill="#283c46"/>
+      <text x="364" y="170" fill="#fff" font-weight="600"><tspan id="total_marks">438</tspan> edge marks grouped by wash</text>
+      <path d="M364 186V200M218 216V200H550V216M211 209L218 216L225 209M543 209L550 216L557 209" stroke="#536974" stroke-width="2.5" fill="none"/>
+      <path d="M36 220H400V297H36ZM408 220H692V297H408Z" fill="#d9e3e7"/>
+      <g font-weight="650">
+        <text x="218" y="251">Development</text>
+        <text x="550" y="251">Evaluation</text>
+      </g>
+      <g font-size="22">
+        <text x="218" y="280"><tspan id="development_marks">332</tspan> marks in <tspan id="development_washes">8</tspan> washes</text>
+        <text x="550" y="280"><tspan id="evaluation_marks">106</tspan> marks in <tspan id="evaluation_washes">4</tspan> washes</text>
+      </g>
+    </g>
+    <g font-weight="650">
+      <text x="52" y="331">Decision tree</text>
+      <text x="52" y="409">Selective correction</text>
+    </g>
+    <g font-size="21" fill="#384345">
+      <text x="52" y="358">Azure Databricks, Delta v0</text>
+      <text x="52" y="436">Local run, MLflow on Azure</text>
+    </g>
+    <path d="M376 336H440M431 327L440 336L431 345M376 414H440M431 405L440 414L431 423" stroke="#536974" stroke-width="2.5" fill="none"/>
+    <path d="M36 375H692" stroke="#a2abad"/>
+    <rect x="36" y="453" width="656" height="43" fill="#e2e6e6"/>
+    <text x="52" y="483" font-weight="600">PLC baseline</text>
+    <g text-anchor="middle">
+      <text x="550" y="344"><tspan id="azure_tree_within" font-weight="650">53</tspan> passes</text>
+      <text x="550" y="422"><tspan id="local_correction_within" font-weight="650">85</tspan> passes</text>
+      <text x="550" y="483"><tspan id="plc_within" font-weight="650">83</tspan> passes</text>
+    </g>
+    <text x="36" y="530" fill="#384345" font-size="22">Recommendation</text>
+    <text x="692" y="530" text-anchor="end" font-weight="650">Keep the existing PLC</text>
+  </g>
+</svg>

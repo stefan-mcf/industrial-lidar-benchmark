@@ -1,39 +1,58 @@
-# Industrial LiDAR Benchmark
+# Industrial LiDAR Tracking
 
 [![Replay checks](https://github.com/stefan-mcf/industrial-lidar-benchmark/actions/workflows/check.yml/badge.svg)](https://github.com/stefan-mcf/industrial-lidar-benchmark/actions/workflows/check.yml)
 
-**Vehicle tracking in a wash bay with LiDAR, Python and Azure Databricks**
+**Machine learning evaluation for vehicle positioning with Python and Azure Databricks**
 
-Laser scanners at the entrance and exit of a wash bay track the front and rear of each vehicle. On cold days, the programmable logic controller (PLC) could pick up a reflection from mist and report a sudden jump in the car’s position. A tighter filter sometimes lost the car altogether.
+Two laser scanners track the front and rear of a vehicle as it moves through a wash bay. On cold days, the programmable logic controller (PLC) could mistake a reflection in the mist for the front of the car. A tighter filter sometimes lost the car altogether.
 
-The benchmark compares the PLC and two tracking models against positions an operator marked on recorded scans. **The recommendation was to keep the existing PLC in service.** The best correction put 85 of 106 vehicle edges within tolerance, two more than the PLC. Both methods passed on the same five of six edges in confirmed mist.
+The benchmark compares the PLC with a decision tree and a model that corrects selected PLC readings. The correction placed **85 of 106 vehicle edges** within tolerance of the operator’s marks, against 83 for the PLC. Both extra passes came from one wash. The two methods missed the same edge in confirmed mist.
+
+**The recommendation was to keep the existing PLC in service.**
 
 [Engineering case study](docs/case-study.md) · [Replay results](#replay-results) · [Databricks pilot](#databricks-pilot) · [Run the demo](#run-the-synthetic-demo)
 
+## Scanner recordings and evaluation
+
+The engineering work covered the recording decoder, browser review tool, Databricks pilot and offline model comparison. The operator supplied the reference marks. The client completed the wider machine implementation separately.
+
+![Eight washes supplied 332 development marks. On 106 marks from four other washes the Azure Databricks tree passed 53, the local correction 85 and the PLC 83.](evidence/replay-workflow.svg)
+
+Each scanner records **401 beams per frame**. A Python decoder reconstructed a sample of 2,666 frames and checked every byte against a second implementation of the CODESYS reader’s decoding loop. The front and rear positions also matched the copies stored in every operator display snapshot.
+
+[Decoder checks](docs/case-study.md#recording-decoder) · [Recorded evidence](evidence/replay-audit.json)
+
 ## Replay results
 
-A reading passed if it fell within **100 nominal mm** of the operator’s mark, including either boundary. A missing reading on a visible edge counted as a miss. The distance comes from the replay display. The trial had no independent measurement of the vehicle’s physical position in the bay.
-
-![Of 106 marks, both methods passed on 81. The correction alone passed on four, the PLC alone on two, and both missed on 19.](evidence/paired-outcomes.svg)
-
-The correction changed seven estimated positions. **Four misses became passes and two passes became misses.** The seventh estimate stayed on the same side of the tolerance limit. In a second review with both predictions hidden, the operator judged conditions clear at all seven positions.
+A pass means the estimate fell within **100 nominal mm** of the operator’s mark on the replay display. Missing estimates counted as misses. The trial had no independent measurement of the vehicle’s physical position in the bay.
 
 | Method | Passes | Pass rate | Confirmed mist |
 | :--- | ---: | ---: | ---: |
 | **Existing PLC** | 83 / 106 | 78.3% | 5 / 6 |
-| Rule baseline | 66 / 106 | 62.3% | Unreported |
+| Rule baseline | 66 / 106 | 62.3% | 3 / 6 |
 | Decision tree | 53 / 106 | 50.0% | 6 / 6 |
 | **Selective correction** | 85 / 106 | 80.2% | 5 / 6 |
 
-The tree picked up the sixth mist reading but missed half the evaluation marks overall. The six mist readings came from just two washes. A further 81 marks had no confirmed mist assessment.
+The tree picked up the sixth mist reading but missed half the evaluation marks overall. All six mist readings came from just two washes. A further 81 marks had no confirmed mist assessment.
 
-The correction gained **1.9 percentage points** overall. It left the count of errors over 500 nominal mm unchanged at 13. The marks were too far apart in time to measure how often the reported position jumped.
+![Of 106 marks, both methods passed on 81. The correction alone passed on four, the PLC alone on two, and both missed on 19.](evidence/paired-outcomes.svg)
 
-[Results by condition](docs/case-study.md#errors-by-condition) · [Historical counts](evidence/historical-benchmark.json) · [Databricks metrics](evidence/databricks-pilot.json)
+The correction changed seven estimates. **Four misses became passes and two passes became misses.** The seventh stayed outside tolerance. In a second review with both predictions hidden, the operator judged conditions clear at all seven positions.
+
+### Performance at the unseen site
+
+| Evaluation group | PLC passes | Correction passes |
+| :--- | ---: | ---: |
+| Two more washes at familiar sites | 28 / 38 | 30 / 38 |
+| Two washes at an unseen site | 55 / 68 | 55 / 68 |
+
+At the unseen site, the correction recovered two misses and lost two passes. Nine estimates missed by more than 500 nominal mm with the correction, compared with eight for the PLC. Across all four washes, both methods made 13 such errors. The overall gain of **1.9 percentage points** came entirely on clear scans.
+
+[Results by wash](docs/case-study.md#results-by-wash) · [Errors by condition](docs/case-study.md#errors-by-condition) · [Historical counts](evidence/historical-benchmark.json)
 
 ## Operator review
 
-The recordings contain the laser returns and the position reported by the controller. A browser tool let the operator replay the scans around a selected frame, return to that frame and mark each end of the car. The tool hid the PLC position during the initial guided review.
+The operator could play the scans around a selected frame, return to that frame and mark each end of the car. The review tool hid the PLC estimate during the initial guided pass.
 
 <img src="evidence/annotation-review.png" width="560" alt="Operator review screen with the front and rear of the vehicle marked in magenta and teal on a LiDAR scan. The operator has recorded mist.">
 
@@ -52,7 +71,7 @@ Keeping whole washes together prevented neighbouring frames from crossing the sp
 
 ## Tracking models
 
-The **decision tree** chose a group of neighbouring laser returns for each vehicle edge. It used the distance and strength of the returns, nearby beams and the previous scan. The PLC beat the tree on both evaluation groups, with the largest gap at the site outside development.
+The **decision tree** estimated the position error for each group of neighbouring laser returns. It selected the group with the lowest predicted error. At least one group was within tolerance for 97 of the 106 marks. The tree chose correctly on 53 of those 97 marks. [Candidate selection](docs/case-study.md#selecting-a-group-of-laser-returns)
 
 The **selective correction** kept the PLC reading by default. During the underbody wash, a small tree could switch the rear estimate to another group of returns. During unloading, a movement rule could adjust the front estimate.
 
@@ -69,7 +88,7 @@ These comparisons informed the choice of correction. The [engineering case study
 
 | Input | Rows | Purpose |
 | :--- | ---: | :--- |
-| **Observations** | 1,232 | Inputs for comparing the PLC, rule and tree |
+| **Observations** | 1,232 | One vehicle end at a recorded instant, including unmarked scans around the reviewed frames |
 | **Candidates** | 21,457 | Groups of neighbouring laser returns available for selection |
 
 The first job failed while reading package metadata after scoring. A retry with the lookup fixed reproduced all 99 recorded metric values. The [run extract](evidence/databricks-pilot.json) includes 12 of those metrics and the final status of both attempts.
@@ -88,16 +107,16 @@ python3 -m unittest discover -s evidence
 
 The [12 example observations](example/replay.csv) include nine visible edges, two absent edges and one uncertain edge. Expect **four PLC passes and five model passes**. The [worked example](example/README.md) traces individual rows through the scorer.
 
-The optional [local Spark check](example/README.md#local-spark-check) changes the latest Delta table so the PLC would pass all nine visible edges. A second run must still report four passes because the notebook reads version 0.
+[GitHub Actions](.github/workflows/check.yml) also runs a [two-pass Spark check](example/README.md#local-spark-check). After the first run, the test updates the Delta table so the PLC would pass all nine visible edges. The second run must still report four passes because the notebook reads version 0. The test compares both MLflow reports and all 15 logged metrics.
 
 ## Review in 2, 5 or 15 minutes
 
 | Time | Review path |
 | :--- | :--- |
-| **2 minutes** | Compare the [paired results](#replay-results) with the [mist readings](docs/case-study.md#errors-by-condition). |
-| **5 minutes** | Follow a [reviewed edge](docs/case-study.md#operator-marks) through the wash split and compare [the two model trials](docs/case-study.md#model-selection). |
+| **2 minutes** | Compare the [overall score](#replay-results) with the [unseen site](#performance-at-the-unseen-site). |
+| **5 minutes** | Follow a [recorded scan](docs/case-study.md#recording-decoder) through operator review and inspect the [model comparison](docs/case-study.md#model-selection). |
 | **15 minutes** | [Run the demo](#run-the-synthetic-demo), inspect the [boundary tests](example/test_score.py) and trace the [Delta version check](databricks/replay.py). |
 
 ## Evidence and reuse
 
-The [historical benchmark](evidence/historical-benchmark.json) and [Databricks extract](evidence/databricks-pilot.json) preserve aggregate results. The raw scans, operator labels, training code and fitted models are outside this repository. The public example reproduces the scoring rules and [version check](evidence/synthetic-delta-check.json) on invented observations. It cannot recreate the historical trial.
+The [historical benchmark](evidence/historical-benchmark.json), [replay audit](evidence/replay-audit.json) and [Databricks extract](evidence/databricks-pilot.json) preserve aggregate results. The raw scans, operator labels, training code and fitted models are outside this repository. The public example reproduces the scoring rules and [version check](evidence/synthetic-delta-check.json) on invented observations. It cannot recreate the historical trial.
